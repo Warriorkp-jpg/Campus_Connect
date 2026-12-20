@@ -21,7 +21,7 @@ class Command(BaseCommand):
             username=username,
             email=email,
             password=password,
-            role="TPO",
+            role="tpo",
             college=college,
             is_email_verified=True,
         )
