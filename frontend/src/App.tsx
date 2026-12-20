@@ -80,6 +80,16 @@ function AuthScreen(props: {
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+
+  const resendOtp = async () => {
+    setBusy(true); setError(""); setInfo("");
+    try {
+      await api("/accounts/resend-otp/", { method: "POST", body: JSON.stringify({ email: props.verifyEmail }) });
+      setInfo("A fresh verification code has been sent. Check your email.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not resend the code."); }
+    finally { setBusy(false); }
+  };
 
   useEffect(() => { api<College[]>("/accounts/colleges/").then(setColleges).catch(() => setColleges([])); }, []);
   const submit = async (event: FormEvent) => {
@@ -120,7 +130,7 @@ function AuthScreen(props: {
         <div className="auth-kicker">{props.mode === "login" ? "WELCOME BACK" : props.mode === "register" ? "GET STARTED" : "ONE LAST STEP"}</div>
         <h2>{props.mode === "login" ? "Sign in to your account" : props.mode === "register" ? "Create your account" : "Verify your email"}</h2>
         <p className="muted">{props.mode === "login" ? "Your campus journey, all in one place." : props.mode === "register" ? "Join your college's placement community." : `Enter the 6-digit code sent to ${props.verifyEmail}.`}</p>
-        {(props.notice || error) && <div className={error ? "notice error" : `notice ${props.notice?.kind}`}>{error || props.notice?.text}</div>}
+        {(props.notice || error || info) && <div className={error ? "notice error" : info ? "notice success" : `notice ${props.notice?.kind}`}>{error || info || props.notice?.text}</div>}
         <form onSubmit={submit} className="auth-form">
           {props.mode === "register" && <>
             <div className="role-switch">
