@@ -28,6 +28,7 @@ class User(AbstractUser):
     
 
     is_email_verified = models.BooleanField(default=False)
+    is_recruiter_approved = models.BooleanField(default=False)
     
     roll_number = models.CharField(
         max_length=30,
