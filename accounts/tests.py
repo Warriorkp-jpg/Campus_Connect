@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth.hashers import make_password
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -102,3 +103,28 @@ class AccountFlowTests(TestCase):
         old_otp.refresh_from_db()
         self.assertTrue(old_otp.is_used)
         self.assertEqual(EmailOTP.objects.filter(user=user, is_used=False).count(), 1)
+
+
+    def test_student_can_upload_pdf_resume(self):
+        user = User.objects.create_user(
+            username="resume_student",
+            email="resume@example.edu",
+            password="StrongPass123!",
+            role="student",
+            college=self.college,
+            is_email_verified=True,
+        )
+        self.client.force_authenticate(user=user)
+        resume = SimpleUploadedFile(
+            "resume.pdf",
+            b"%PDF-1.4 sample resume",
+            content_type="application/pdf",
+        )
+        response = self.client.patch(
+            "/api/accounts/student/profile/",
+            {"resume": resume},
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.resume.name.endswith("resume.pdf"))
