@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
@@ -164,6 +166,12 @@ class ResendOTPSerializer(serializers.Serializer):
             raise serializers.ValidationError("No student or recruiter account was found for this email.")
         if user.is_email_verified:
             raise serializers.ValidationError("This email is already verified.")
+        recent_code = EmailOTP.objects.filter(
+            user=user,
+            created_at__gte=timezone.now() - timedelta(seconds=60),
+        ).exists()
+        if recent_code:
+            raise serializers.ValidationError("Please wait one minute before requesting another code.")
         self.user = user
         return value.strip().lower()
 
