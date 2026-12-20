@@ -8,6 +8,8 @@ class ApplicationSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="drive.company_name", read_only=True)
     job_title = serializers.CharField(source="drive.job_title", read_only=True)
     student_name = serializers.CharField(source="student.username", read_only=True)
+    student_id = serializers.IntegerField(source="student.id", read_only=True)
+    student_has_resume = serializers.BooleanField(source="student.resume", read_only=True)
     student_email = serializers.EmailField(source="student.email", read_only=True)
     student_roll_number = serializers.CharField(source="student.roll_number", read_only=True)
     student_branch = serializers.CharField(source="student.branch", read_only=True)
@@ -20,13 +22,13 @@ class ApplicationSerializer(serializers.ModelSerializer):
         model = Application
         fields = [
             "id", "drive", "company_name", "job_title", "drive_deadline",
-            "student_name", "student_email", "student_roll_number",
+            "student_name", "student_id", "student_has_resume", "student_email", "student_roll_number",
             "student_branch", "student_cgpa", "student_backlogs", "student_resume",
             "status", "applied_at", "updated_at",
         ]
         read_only_fields = [
             "id", "company_name", "job_title", "drive_deadline",
-            "student_name", "student_email", "student_roll_number",
+            "student_name", "student_id", "student_has_resume", "student_email", "student_roll_number",
             "student_branch", "student_cgpa", "student_backlogs",
             "status", "applied_at", "updated_at",
         ]
