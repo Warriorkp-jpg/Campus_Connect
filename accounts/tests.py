@@ -128,3 +128,7 @@ class AccountFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         user.refresh_from_db()
         self.assertTrue(user.resume.name.endswith("resume.pdf"))
+        self.assertTrue(response.data["resume_uploaded"])
+        download = self.client.get(f"/api/accounts/students/{user.id}/resume/")
+        self.assertEqual(download.status_code, 200)
+        self.assertIn("attachment", download["Content-Disposition"])
