@@ -8,6 +8,7 @@ from .views import (
     ResendOTPView,
     StudentProfileView,
     StudentRegistrationView,
+    StudentResumeDownloadView,
     TpoStudentListView,
     VerifyOTPView,
 )
@@ -23,4 +24,5 @@ urlpatterns = [
     path("recruiters/pending/", PendingRecruitersView.as_view(), name="pending-recruiters"),
     path("recruiters/<int:pk>/approve/", ApproveRecruiterView.as_view(), name="approve-recruiter"),
     path("students/", TpoStudentListView.as_view(), name="tpo-students"),
+    path("students/<int:pk>/resume/", StudentResumeDownloadView.as_view(), name="student-resume"),
 ]
