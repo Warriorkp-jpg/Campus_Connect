@@ -13,20 +13,38 @@ class PlacementDriveListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role not in ("student", "tpo", "recruiter"):
-            raise PermissionDenied("Your role cannot access placement drives.")
-
-        queryset = PlacementDrive.objects.filter(
-            college_id=user.college_id,
-            is_active=True,
-            deadline__gte=timezone.now(),
-        )
+        queryset = PlacementDrive.objects.select_related("college", "recruiter").prefetch_related("applications")
+        if user.role == "student":
+            return queryset.filter(
+                college_id=user.college_id,
+                is_active=True,
+                deadline__gte=timezone.now(),
+            )
+        if user.role == "tpo":
+            return queryset.filter(college_id=user.college_id)
         if user.role == "recruiter":
-            queryset = queryset.filter(recruiter=user)
-        return queryset.select_related("college", "recruiter")
+            if not user.is_email_verified or not user.is_recruiter_approved:
+                raise PermissionDenied("Your recruiter account is not approved yet.")
+            return queryset.filter(recruiter=user)
+        raise PermissionDenied("Your role cannot access placement drives.")
 
     def perform_create(self, serializer):
         user = self.request.user
         if not user.college_id:
             raise PermissionDenied("Your account must be linked to a college.")
         serializer.save(recruiter=user, college=user.college)
+
+
+class PlacementDriveDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = PlacementDriveSerializer
+    permission_classes = [CanManagePlacementDrive]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.role == "tpo":
+            return PlacementDrive.objects.filter(college_id=user.college_id)
+        if user.role == "recruiter":
+            if not user.is_email_verified or not user.is_recruiter_approved:
+                raise PermissionDenied("Your recruiter account is not approved yet.")
+            return PlacementDrive.objects.filter(recruiter=user)
+        raise PermissionDenied("You cannot manage placement drives.")
