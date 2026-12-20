@@ -14,6 +14,7 @@ CampusConnect is a full-stack college placement management platform connecting s
 - College email registration and OTP verification
 - Secure JWT login
 - Academic profile management (roll number, branch, CGPA, backlogs)
+- Resume upload (PDF, DOC or DOCX up to 5 MB) with permission-checked downloads
 - Browse active placement drives from the student's college
 - Eligibility validation before applying
 - One application per student per drive
@@ -88,6 +89,7 @@ For a different backend URL, create `frontend/.env` based on `.env.example` and 
 | GET | `/api/accounts/recruiters/pending/` | TPO: verified pending recruiters |
 | POST | `/api/accounts/recruiters/<id>/approve/` | TPO: approve recruiter |
 | GET | `/api/accounts/students/` | TPO: college student directory |
+| GET | `/api/accounts/students/<id>/resume/` | Download a resume when authorized as the student, their TPO, or an approved recruiter with an application |
 | GET, POST | `/api/drives/` | List or create placement drives |
 | GET, PATCH | `/api/drives/<id>/` | View or update a drive without deleting its application history |
 | GET, POST | `/api/applications/` | List applications or apply |
@@ -114,7 +116,7 @@ Set environment variables instead of committing secrets:
 - `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`
 - `DEFAULT_FROM_EMAIL`
 
-For production, configure a real email provider, HTTPS, a production database, static asset hosting and secure token storage. The current browser frontend stores JWT tokens in local storage; consider an HttpOnly-cookie authentication design before handling sensitive production traffic.
+For production, configure a real email provider, HTTPS, a production database, private file storage for resumes, static asset hosting and secure token storage. The current browser frontend stores JWT tokens in local storage; consider an HttpOnly-cookie authentication design before handling sensitive production traffic.
 
 ## Quality checks
 
