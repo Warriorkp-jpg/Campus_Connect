@@ -19,6 +19,8 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
         if user.role == "student":
             return queryset.filter(student=user)
         if user.role == "recruiter":
+            if not user.is_email_verified or not user.is_recruiter_approved:
+                raise PermissionDenied("Only approved recruiters can view applicants.")
             return queryset.filter(drive__recruiter=user)
         if user.role == "tpo":
             return queryset.filter(drive__college_id=user.college_id)
