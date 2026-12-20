@@ -166,7 +166,7 @@ function Workspace({ user, onSignOut, notice, setNotice }: {
   const nav = user.role === "student"
     ? [{ name: "Overview", icon: LayoutDashboard }, { name: "Explore drives", icon: BriefcaseBusiness }, { name: "My applications", icon: ClipboardList }, { name: "My profile", icon: UserRound }]
     : user.role === "recruiter"
-    ? [{ name: "Overview", icon: LayoutDashboard }, { name: "My drives", icon: BriefcaseBusiness }, { name: "Applicants", icon: Users }]
+    ? (user.is_recruiter_approved ? [{ name: "Overview", icon: LayoutDashboard }, { name: "My drives", icon: BriefcaseBusiness }, { name: "Applicants", icon: Users }] : [{ name: "Overview", icon: LayoutDashboard }])
     : [{ name: "Overview", icon: LayoutDashboard }, { name: "Recruiter approvals", icon: ShieldCheck }, { name: "Students", icon: GraduationCap }, { name: "Placement drives", icon: BriefcaseBusiness }, { name: "Applications", icon: ClipboardList }];
 
   useEffect(() => { setMobileOpen(false); }, [page]);
@@ -207,6 +207,7 @@ function Dashboard({ user, onNavigate, setNotice }: { user: User; onNavigate: (p
   const [pending, setPending] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (user.role === "recruiter" && !user.is_recruiter_approved) { setLoading(false); return; }
     const endpoint = user.role === "student" ? "/applications/" : user.role === "recruiter" ? "/dashboard/recruiter/" : "/dashboard/tpo/";
     const jobs: Promise<any>[] = [api(endpoint), api("/drives/")];
     if (user.role === "tpo") jobs.push(api("/accounts/recruiters/pending/"));
