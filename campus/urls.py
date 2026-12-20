@@ -31,4 +31,5 @@ urlpatterns = [
     # accounts
     path('api/accounts/',include('accounts.urls')),
     path('api/drives/',include('drives.urls')),
+    path('api/applications/',include('application.urls')),
 ]
