@@ -9,6 +9,7 @@ from .serializers import (
     CollegePublicSerializer,
     CurrentUserSerializer,
     RecruiterRegistrationSerializer,
+    ResendOTPSerializer,
     RecruiterReviewSerializer,
     StudentProfileSerializer,
     StudentRegistrationSerializer,
@@ -107,3 +108,15 @@ class TpoStudentListView(generics.ListAPIView):
         if user.role != "tpo":
             raise PermissionDenied("Only TPO users can view college students.")
         return User.objects.filter(role="student", college_id=user.college_id).order_by("username")
+
+
+
+class ResendOTPView(generics.CreateAPIView):
+    serializer_class = ResendOTPSerializer
+    permission_classes = [AllowAny]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"message": "A new verification code has been sent."})
