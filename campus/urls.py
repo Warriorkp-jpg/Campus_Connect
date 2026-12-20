@@ -41,3 +41,4 @@ urlpatterns = [
     path('api/dashboard/tpo/', TpoDashboardView.as_view(), name='tpo-dashboard'),
     path('api/dashboard/recruiter/', RecruiterDashboardView.as_view(), name='recruiter-dashboard'),
 ]
+

@@ -8,7 +8,7 @@ import {
   CircleCheck, CircleX, Eye, MoreHorizontal, SlidersHorizontal,
 } from "lucide-react";
 import {
-  api, clearTokens, getToken, saveTokens, type Application, type College,
+  api, clearTokens, downloadFile, getToken, saveTokens, type Application, type College,
   type Drive, type Role, type User,
 } from "./api";
 
@@ -80,6 +80,16 @@ function AuthScreen(props: {
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+
+  const resendOtp = async () => {
+    setBusy(true); setError(""); setInfo("");
+    try {
+      await api("/accounts/resend-otp/", { method: "POST", body: JSON.stringify({ email: props.verifyEmail }) });
+      setInfo("A fresh verification code has been sent. Check your email.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not resend the code."); }
+    finally { setBusy(false); }
+  };
 
   useEffect(() => { api<College[]>("/accounts/colleges/").then(setColleges).catch(() => setColleges([])); }, []);
   const submit = async (event: FormEvent) => {
@@ -120,14 +130,14 @@ function AuthScreen(props: {
         <div className="auth-kicker">{props.mode === "login" ? "WELCOME BACK" : props.mode === "register" ? "GET STARTED" : "ONE LAST STEP"}</div>
         <h2>{props.mode === "login" ? "Sign in to your account" : props.mode === "register" ? "Create your account" : "Verify your email"}</h2>
         <p className="muted">{props.mode === "login" ? "Your campus journey, all in one place." : props.mode === "register" ? "Join your college's placement community." : `Enter the 6-digit code sent to ${props.verifyEmail}.`}</p>
-        {(props.notice || error) && <div className={error ? "notice error" : `notice ${props.notice?.kind}`}>{error || props.notice?.text}</div>}
+        {(props.notice || error || info) && <div className={error ? "notice error" : info ? "notice success" : `notice ${props.notice?.kind}`}>{error || info || props.notice?.text}</div>}
         <form onSubmit={submit} className="auth-form">
           {props.mode === "register" && <>
             <div className="role-switch">
               <button type="button" className={role === "student" ? "selected" : ""} onClick={() => setRole("student")}><GraduationCap size={16} /> Student</button>
               <button type="button" className={role === "recruiter" ? "selected" : ""} onClick={() => setRole("recruiter")}><BriefcaseBusiness size={16} /> Recruiter</button>
             </div>
-            <label>Full name<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} placeholder="e.g. Alex Morgan" /></label>
+            <label>Username<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} placeholder="e.g. alex.morgan" /></label>
             <label>Email address<input required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="you@college.edu" /></label>
             {role === "recruiter" && <label>Associated college<select required value={form.college} onChange={e => setForm({ ...form, college: e.target.value })}><option value="">Select your college</option>{colleges.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
             <label>Password<input required minLength={8} type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="At least 8 characters" /></label>
@@ -156,7 +166,7 @@ function Workspace({ user, onSignOut, notice, setNotice }: {
   const nav = user.role === "student"
     ? [{ name: "Overview", icon: LayoutDashboard }, { name: "Explore drives", icon: BriefcaseBusiness }, { name: "My applications", icon: ClipboardList }, { name: "My profile", icon: UserRound }]
     : user.role === "recruiter"
-    ? [{ name: "Overview", icon: LayoutDashboard }, { name: "My drives", icon: BriefcaseBusiness }, { name: "Applicants", icon: Users }]
+    ? (user.is_recruiter_approved ? [{ name: "Overview", icon: LayoutDashboard }, { name: "My drives", icon: BriefcaseBusiness }, { name: "Applicants", icon: Users }] : [{ name: "Overview", icon: LayoutDashboard }])
     : [{ name: "Overview", icon: LayoutDashboard }, { name: "Recruiter approvals", icon: ShieldCheck }, { name: "Students", icon: GraduationCap }, { name: "Placement drives", icon: BriefcaseBusiness }, { name: "Applications", icon: ClipboardList }];
 
   useEffect(() => { setMobileOpen(false); }, [page]);
@@ -197,10 +207,9 @@ function Dashboard({ user, onNavigate, setNotice }: { user: User; onNavigate: (p
   const [pending, setPending] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (user.role === "recruiter" && !user.is_recruiter_approved) { setLoading(false); return; }
     const endpoint = user.role === "student" ? "/applications/" : user.role === "recruiter" ? "/dashboard/recruiter/" : "/dashboard/tpo/";
-    const jobs: Promise<any>[] = [api(endpoint)];
-    if (user.role !== "student") jobs.push(api("/drives/"));
-    else jobs.push(api("/drives/"), api("/applications/"));
+    const jobs: Promise<any>[] = [api(endpoint), api("/drives/")];
     if (user.role === "tpo") jobs.push(api("/accounts/recruiters/pending/"));
     Promise.all(jobs).then(results => {
       if (user.role === "student") { setApplications(results[0]); setDrives(results[1]); setStats({ applications: results[0].length, opportunities: results[1].length }); }
@@ -286,7 +295,7 @@ function ApplicationsPage({ role, search, setNotice }: { role: Role; search: str
     finally { setUpdating(null); }
   };
   return <div className="content-page"><PageHeading eyebrow={role === "student" ? "YOUR CAREER JOURNEY" : role === "recruiter" ? "CANDIDATE PIPELINE" : "PLACEMENT RECORDS"} title={role === "student" ? "My applications" : role === "recruiter" ? "Applicants" : "All applications"} description={role === "student" ? "Track the progress of every opportunity you've applied to." : role === "recruiter" ? "Review candidate profiles and update application decisions." : "A college-wide view of student applications and outcomes."} />
-    <div className="table-panel"><div className="table-toolbar"><div><strong>{filtered.length} records</strong><span> · {role === "student" ? "Your submissions" : "Latest first"}</span></div><div className="table-tag"><Activity size={14} /> Live records</div></div>{loading ? <LoadingRows /> : filtered.length ? <div className="table-scroll"><table><thead><tr>{role !== "student" && <th>STUDENT</th>}<th>OPPORTUNITY</th>{role !== "student" && <th>ACADEMICS</th>}<th>APPLIED ON</th><th>STATUS</th>{role === "recruiter" && <th>ACTION</th>}</tr></thead><tbody>{filtered.map(a => <tr key={a.id}>{role !== "student" && <td><div className="person-cell"><div className="avatar small-avatar">{initials(a.student_name)}</div><div><strong>{a.student_name}</strong><small>{a.student_email}</small></div></div></td>}<td><div className="table-primary">{a.job_title}</div><div className="table-secondary">{a.company_name}</div></td>{role !== "student" && <td><div className="table-primary">{a.student_cgpa ?? "—"} CGPA</div><div className="table-secondary">{a.student_branch || "Branch not added"} · {a.student_backlogs ?? "—"} backlogs</div></td>}<td>{new Date(a.applied_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</td><td><StatusPill status={a.status} /></td>{role === "recruiter" && <td>{a.status === "REJECTED" || a.status === "SELECTED" ? <span className="muted small">Finalised</span> : <select className="status-select" disabled={updating === a.id} value="" onChange={e => updateStatus(a.id, e.target.value as Application["status"])}><option value="" disabled>Update status</option><option value="SHORTLISTED">Shortlist</option><option value="SELECTED">Select</option><option value="REJECTED">Reject</option></select>}</td>}</tr>)}</tbody></table></div> : <EmptyState title="No applications to show" detail={role === "student" ? "When you apply to a placement drive, it will appear here." : "Applications will appear as students apply to your drives."} />}</div>
+    <div className="table-panel"><div className="table-toolbar"><div><strong>{filtered.length} records</strong><span> · {role === "student" ? "Your submissions" : "Latest first"}</span></div><div className="table-tag"><Activity size={14} /> Live records</div></div>{loading ? <LoadingRows /> : filtered.length ? <div className="table-scroll"><table><thead><tr>{role !== "student" && <th>STUDENT</th>}<th>OPPORTUNITY</th>{role !== "student" && <th>ACADEMICS</th>}{role !== "student" && <th>RESUME</th>}<th>APPLIED ON</th><th>STATUS</th>{role === "recruiter" && <th>ACTION</th>}</tr></thead><tbody>{filtered.map(a => <tr key={a.id}>{role !== "student" && <td><div className="person-cell"><div className="avatar small-avatar">{initials(a.student_name)}</div><div><strong>{a.student_name}</strong><small>{a.student_email}</small></div></div></td>}<td><div className="table-primary">{a.job_title}</div><div className="table-secondary">{a.company_name}</div></td>{role !== "student" && <td><div className="table-primary">{a.student_cgpa ?? "—"} CGPA</div><div className="table-secondary">{a.student_branch || "Branch not added"} · {a.student_backlogs ?? "—"} backlogs</div></td>}{role !== "student" && <td>{a.student_has_resume ? <button className="resume-link resume-button" onClick={() => downloadFile(`/accounts/students/${a.student_id}/resume/`, `${a.student_name}-resume`).catch(e => setNotice({ kind: "error", text: e.message }))}>Download <ArrowUpRight size={13} /></button> : <span className="muted small">Not uploaded</span>}</td>}<td>{new Date(a.applied_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</td><td><StatusPill status={a.status} /></td>{role === "recruiter" && <td>{a.status === "REJECTED" || a.status === "SELECTED" ? <span className="muted small">Finalised</span> : <select className="status-select" disabled={updating === a.id} value="" onChange={e => updateStatus(a.id, e.target.value as Application["status"])}><option value="" disabled>Update status</option><option value="SHORTLISTED">Shortlist</option><option value="SELECTED">Select</option><option value="REJECTED">Reject</option></select>}</td>}</tr>)}</tbody></table></div> : <EmptyState title="No applications to show" detail={role === "student" ? "When you apply to a placement drive, it will appear here." : "Applications will appear as students apply to your drives."} />}</div>
   </div>;
 }
 
@@ -311,11 +320,27 @@ function StudentsPage({ search }: { search: string }) {
 
 function ProfilePage({ user, setNotice }: { user: User; setNotice: (n: Notice) => void }) {
   const [form, setForm] = useState({ roll_number: user.roll_number || "", branch: user.branch || "", cgpa: user.cgpa || "", backlogs: user.backlogs === null ? "" : String(user.backlogs) });
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [resumeUploaded, setResumeUploaded] = useState(user.resume_uploaded);
   const [saving, setSaving] = useState(false);
-  const submit = async (e: FormEvent) => { e.preventDefault(); setSaving(true); try { await api("/accounts/student/profile/", { method: "PATCH", body: JSON.stringify({ ...form, cgpa: form.cgpa === "" ? null : Number(form.cgpa), backlogs: form.backlogs === "" ? null : Number(form.backlogs) }) }); setNotice({ kind: "success", text: "Your academic profile has been updated." }); } catch (e) { setNotice({ kind: "error", text: e instanceof Error ? e.message : "Could not save profile." }); } finally { setSaving(false); } };
-  return <div className="content-page"><PageHeading eyebrow="YOUR INFORMATION" title="My profile" description="Keep your academic details up to date so eligibility checks stay accurate." /><div className="profile-layout"><section className="profile-card"><div className="profile-cover"><div className="profile-avatar">{initials(user.username)}</div></div><div className="profile-identity"><h3>{user.username}</h3><p>{user.email}</p><span className="status-pill success"><CheckCircle2 size={12} /> Email verified</span></div><div className="profile-details"><div><span>College</span><strong>{user.college_name}</strong></div><div><span>Account type</span><strong>Student</strong></div></div></section><section className="panel profile-form-panel"><div className="panel-heading"><div><h3>Academic information</h3><p>These details are used to determine drive eligibility.</p></div></div><form className="modal-form" onSubmit={submit}><div className="form-grid"><label>Roll number<input value={form.roll_number} onChange={e => setForm({ ...form, roll_number: e.target.value })} placeholder="Your college roll number" /></label><label>Branch / department<input value={form.branch} onChange={e => setForm({ ...form, branch: e.target.value })} placeholder="e.g. Computer Science" /></label><label>Current CGPA<input type="number" min="0" max="10" step=".01" value={form.cgpa} onChange={e => setForm({ ...form, cgpa: e.target.value })} placeholder="Out of 10" /></label><label>Active backlogs<input type="number" min="0" value={form.backlogs} onChange={e => setForm({ ...form, backlogs: e.target.value })} placeholder="0" /></label></div><div className="modal-actions"><button className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : "Save changes"} <Check size={15} /></button></div></form></section></div></div>;
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setSaving(true);
+    try {
+      const body = new FormData();
+      body.append("roll_number", form.roll_number);
+      body.append("branch", form.branch);
+      if (form.cgpa !== "") body.append("cgpa", form.cgpa);
+      if (form.backlogs !== "") body.append("backlogs", form.backlogs);
+      if (resumeFile) body.append("resume", resumeFile);
+      const updated = await api<{ resume_uploaded: boolean }>("/accounts/student/profile/", { method: "PATCH", body });
+      setResumeUploaded(updated.resume_uploaded);
+      setResumeFile(null);
+      setNotice({ kind: "success", text: "Your academic profile has been updated." });
+    } catch (e) { setNotice({ kind: "error", text: e instanceof Error ? e.message : "Could not save profile." }); }
+    finally { setSaving(false); }
+  };
+  return <div className="content-page"><PageHeading eyebrow="YOUR INFORMATION" title="My profile" description="Keep your academic details up to date so eligibility checks stay accurate." /><div className="profile-layout"><section className="profile-card"><div className="profile-cover"><div className="profile-avatar">{initials(user.username)}</div></div><div className="profile-identity"><h3>{user.username}</h3><p>{user.email}</p><span className="status-pill success"><CheckCircle2 size={12} /> Email verified</span></div><div className="profile-details"><div><span>College</span><strong>{user.college_name}</strong></div><div><span>Account type</span><strong>Student</strong></div><div><span>Resume</span>{resumeUploaded ? <button className="resume-link resume-button" onClick={() => downloadFile(`/accounts/students/${user.id}/resume/`, `${user.username}-resume`).catch(e => setNotice({ kind: "error", text: e.message }))}>Download uploaded resume <ArrowUpRight size={13} /></button> : <strong>Not uploaded</strong>}</div></div></section><section className="panel profile-form-panel"><div className="panel-heading"><div><h3>Academic information</h3><p>These details are used to determine drive eligibility.</p></div></div><form className="modal-form" onSubmit={submit}><div className="form-grid"><label>Roll number<input value={form.roll_number} onChange={e => setForm({ ...form, roll_number: e.target.value })} placeholder="Your college roll number" /></label><label>Branch / department<input value={form.branch} onChange={e => setForm({ ...form, branch: e.target.value })} placeholder="e.g. Computer Science" /></label><label>Current CGPA<input type="number" min="0" max="10" step=".01" value={form.cgpa} onChange={e => setForm({ ...form, cgpa: e.target.value })} placeholder="Out of 10" /></label><label>Active backlogs<input type="number" min="0" value={form.backlogs} onChange={e => setForm({ ...form, backlogs: e.target.value })} placeholder="0" /></label><label className="full-field">Resume (PDF, DOC or DOCX · max 5 MB)<input type="file" accept=".pdf,.doc,.docx" onChange={e => setResumeFile(e.target.files?.[0] || null)} /></label></div><div className="modal-actions"><button className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : "Save changes"} <Check size={15} /></button></div></form></section></div></div>;
 }
-
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }

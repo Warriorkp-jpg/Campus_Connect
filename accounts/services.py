@@ -12,6 +12,9 @@ from .models import EmailOTP
 
 def send_email_otp(user):
 
+    # Invalidate previous unused codes before issuing a fresh one.
+    EmailOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+
     # Generate a secure 6-digit OTP
     otp = str(secrets.randbelow(900000) + 100000)
 
