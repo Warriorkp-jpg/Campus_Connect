@@ -38,7 +38,7 @@ class VerifyOTPView(generics.CreateAPIView):
         )
 
 
-class StudentProfileView(generics.RetrieveAPIView):
+class StudentProfileView(generics.RetrieveUpdateAPIView):
 
     serializer_class = StudentProfileSerializer
     permission_classes = [IsAuthenticated]
