@@ -114,7 +114,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "username", "email", "role", "college", "college_name",
             "is_email_verified", "is_recruiter_approved", "roll_number",
-            "branch", "cgpa", "backlogs",
+            "branch", "cgpa", "backlogs", "resume",
         ]
         read_only_fields = [
             "id", "username", "email", "role", "college", "college_name",
@@ -129,9 +129,19 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "username", "email", "role", "college", "college_name",
-            "roll_number", "branch", "cgpa", "backlogs",
+            "roll_number", "branch", "cgpa", "backlogs", "resume",
         ]
         read_only_fields = ["username", "email", "role", "college", "college_name"]
+
+    def validate_resume(self, value):
+        if value is None:
+            return value
+        allowed = (".pdf", ".doc", ".docx")
+        if not value.name.lower().endswith(allowed):
+            raise serializers.ValidationError("Upload your resume as a PDF, DOC, or DOCX file.")
+        if value.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError("Resume file size must be 5 MB or less.")
+        return value
 
     def validate_cgpa(self, value):
         if value is not None and not 0 <= value <= 10:
