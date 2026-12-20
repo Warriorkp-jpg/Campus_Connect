@@ -137,7 +137,7 @@ function AuthScreen(props: {
               <button type="button" className={role === "student" ? "selected" : ""} onClick={() => setRole("student")}><GraduationCap size={16} /> Student</button>
               <button type="button" className={role === "recruiter" ? "selected" : ""} onClick={() => setRole("recruiter")}><BriefcaseBusiness size={16} /> Recruiter</button>
             </div>
-            <label>Full name<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} placeholder="e.g. Alex Morgan" /></label>
+            <label>Username<input required value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} placeholder="e.g. alex.morgan" /></label>
             <label>Email address<input required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="you@college.edu" /></label>
             {role === "recruiter" && <label>Associated college<select required value={form.college} onChange={e => setForm({ ...form, college: e.target.value })}><option value="">Select your college</option>{colleges.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
             <label>Password<input required minLength={8} type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="At least 8 characters" /></label>
