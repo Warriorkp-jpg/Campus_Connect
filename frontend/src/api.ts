@@ -1,0 +1,76 @@
+export const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
+
+export type Role = "student" | "recruiter" | "tpo";
+export type User = {
+  id: number;
+  username: string;
+  email: string;
+  role: Role;
+  college: number | null;
+  college_name: string | null;
+  is_email_verified: boolean;
+  is_recruiter_approved: boolean;
+  roll_number: string;
+  branch: string;
+  cgpa: string | null;
+  backlogs: number | null;
+};
+export type Drive = {
+  id: number;
+  company_name: string;
+  job_title: string;
+  description: string;
+  location: string;
+  package: string;
+  minimum_cgpa: string;
+  maximum_backlogs: number;
+  deadline: string;
+  is_active: boolean;
+  recruiter_name: string;
+  college_name: string;
+  applications_count: number;
+};
+export type Application = {
+  id: number;
+  drive: number;
+  company_name: string;
+  job_title: string;
+  drive_deadline: string;
+  student_name: string;
+  student_email: string;
+  student_roll_number: string;
+  student_branch: string;
+  student_cgpa: string | null;
+  student_backlogs: number | null;
+  status: "APPLIED" | "SHORTLISTED" | "REJECTED" | "SELECTED";
+  applied_at: string;
+};
+export type College = { id: number; name: string; email_domain: string };
+
+export function getToken() {
+  return localStorage.getItem("cc_access");
+}
+export function saveTokens(access: string, refresh: string) {
+  localStorage.setItem("cc_access", access);
+  localStorage.setItem("cc_refresh", refresh);
+}
+export function clearTokens() {
+  localStorage.removeItem("cc_access");
+  localStorage.removeItem("cc_refresh");
+}
+
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers || {});
+  if (!(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const payload = response.status === 204 ? null : await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = typeof payload === "object"
+      ? Object.entries(payload).map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" · ")
+      : "Something went wrong. Please try again.";
+    throw new Error(message || "Request failed.");
+  }
+  return payload as T;
+}
