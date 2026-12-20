@@ -81,6 +81,7 @@ For a different backend URL, create `frontend/.env` based on `.env.example` and 
 | POST | `/api/accounts/register/student/` | Student registration |
 | POST | `/api/accounts/register/recruiter/` | Recruiter registration |
 | POST | `/api/accounts/verify-otp/` | Verify student/recruiter email |
+| POST | `/api/accounts/resend-otp/` | Resend a verification code (60-second cooldown) |
 | POST | `/api/accounts/login/` | Obtain JWT tokens |
 | GET | `/api/accounts/me/` | Current authenticated user |
 | GET, PATCH | `/api/accounts/student/profile/` | View/update academic profile |
@@ -88,7 +89,7 @@ For a different backend URL, create `frontend/.env` based on `.env.example` and 
 | POST | `/api/accounts/recruiters/<id>/approve/` | TPO: approve recruiter |
 | GET | `/api/accounts/students/` | TPO: college student directory |
 | GET, POST | `/api/drives/` | List or create placement drives |
-| GET, PATCH, DELETE | `/api/drives/<id>/` | Manage an individual drive |
+| GET, PATCH | `/api/drives/<id>/` | View or update a drive without deleting its application history |
 | GET, POST | `/api/applications/` | List applications or apply |
 | PATCH | `/api/applications/<id>/status/` | Recruiter: update application status |
 | GET | `/api/dashboard/tpo/` | TPO dashboard metrics |
