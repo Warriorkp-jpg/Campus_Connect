@@ -15,7 +15,6 @@ class ApplicationSerializer(serializers.ModelSerializer):
     student_branch = serializers.CharField(source="student.branch", read_only=True)
     student_cgpa = serializers.DecimalField(source="student.cgpa", max_digits=4, decimal_places=2, read_only=True)
     student_backlogs = serializers.IntegerField(source="student.backlogs", read_only=True)
-    student_resume = serializers.FileField(source="student.resume", read_only=True, allow_null=True)
     drive_deadline = serializers.DateTimeField(source="drive.deadline", read_only=True)
 
     class Meta:
@@ -23,7 +22,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
         fields = [
             "id", "drive", "company_name", "job_title", "drive_deadline",
             "student_name", "student_id", "student_has_resume", "student_email", "student_roll_number",
-            "student_branch", "student_cgpa", "student_backlogs", "student_resume",
+            "student_branch", "student_cgpa", "student_backlogs",
             "status", "applied_at", "updated_at",
         ]
         read_only_fields = [
