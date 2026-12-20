@@ -21,6 +21,7 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 from accounts.token_serializers import CampusConnectTokenSerializer
+from campus.dashboard_views import TpoDashboardView, RecruiterDashboardView
 
 
 class CampusConnectTokenView(TokenObtainPairView):
@@ -37,4 +38,6 @@ urlpatterns = [
     path('api/accounts/',include('accounts.urls')),
     path('api/drives/',include('drives.urls')),
     path('api/applications/',include('application.urls')),
+    path('api/dashboard/tpo/', TpoDashboardView.as_view(), name='tpo-dashboard'),
+    path('api/dashboard/recruiter/', RecruiterDashboardView.as_view(), name='recruiter-dashboard'),
 ]
