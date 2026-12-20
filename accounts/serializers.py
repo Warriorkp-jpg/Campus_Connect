@@ -44,7 +44,7 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             username=validated_data["username"],
             email=validated_data["email"],
             password=validated_data["password"],
-            role__in=["student", "recruiter"],
+            role="student",
             college=self.college,
             is_email_verified=False,
         )
@@ -92,7 +92,7 @@ class VerifyOTPSerializer(serializers.Serializer):
         email = data["email"].strip().lower()
         user = User.objects.filter(
             email__iexact=email,
-            role="student",
+            role__in=["student", "recruiter"],
         ).first()
 
         if not user:
