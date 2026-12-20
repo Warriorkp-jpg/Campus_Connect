@@ -6,6 +6,43 @@ from .models import EmailOTP, User
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
+    # Fields shown when editing an existing user.
+    fieldsets = UserAdmin.fieldsets + (
+        (
+            "CampusConnect details",
+            {
+                "fields": (
+                    "role",
+                    "college",
+                    "is_email_verified",
+                    "is_recruiter_approved",
+                    "roll_number",
+                    "branch",
+                    "cgpa",
+                    "backlogs",
+                    "resume",
+                )
+            },
+        ),
+    )
+
+    # Fields shown when creating a user in Django Admin.
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        (
+            "CampusConnect details",
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "email",
+                    "role",
+                    "college",
+                    "is_email_verified",
+                    "is_recruiter_approved",
+                ),
+            },
+        ),
+    )
+
     list_display = (
         "username",
         "email",
