@@ -149,3 +149,20 @@ class StudentProfileSerializer(serializers.ModelSerializer):
             "backlogs",
         ]
         read_only_fields = fields
+
+
+
+class RecruiterReviewSerializer(serializers.ModelSerializer):
+    college_name = serializers.CharField(source="college.name", read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "college_name",
+            "is_email_verified",
+            "is_recruiter_approved",
+        ]
+        read_only_fields = fields
