@@ -1,3 +1,57 @@
-from django.test import TestCase
+from datetime import timedelta
 
-# Create your tests here.
+from django.contrib.auth.hashers import make_password
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from colleges.models import College
+from .models import EmailOTP, User
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class AccountFlowTests(TestCase):
+    def setUp(self):
+        self.college = College.objects.create(
+            name="Example College",
+            email_domain="example.edu",
+        )
+        self.client = APIClient()
+
+    def test_student_registration_uses_valid_role_and_sends_otp(self):
+        response = self.client.post(
+            "/api/accounts/register/student/",
+            {
+                "username": "student1",
+                "email": "student1@example.edu",
+                "password": "StrongPass123!",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        user = User.objects.get(username="student1")
+        self.assertEqual(user.role, "student")
+        self.assertFalse(user.is_email_verified)
+        self.assertEqual(EmailOTP.objects.filter(user=user).count(), 1)
+
+    def test_recruiter_can_verify_email(self):
+        user = User.objects.create_user(
+            username="recruiter1",
+            email="recruiter@example.com",
+            password="StrongPass123!",
+            role="recruiter",
+            college=self.college,
+        )
+        EmailOTP.objects.create(
+            user=user,
+            otp_hash=make_password("123456"),
+            expires_at=timezone.now() + timedelta(minutes=5),
+        )
+        response = self.client.post(
+            "/api/accounts/verify-otp/",
+            {"email": user.email, "otp": "123456"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.is_email_verified)
