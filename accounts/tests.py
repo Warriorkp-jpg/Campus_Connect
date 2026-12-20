@@ -55,3 +55,48 @@ class AccountFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         user.refresh_from_db()
         self.assertTrue(user.is_email_verified)
+
+
+    def test_student_can_update_academic_profile(self):
+        user = User.objects.create_user(
+            username="profile_student",
+            email="profile@example.edu",
+            password="StrongPass123!",
+            role="student",
+            college=self.college,
+            is_email_verified=True,
+        )
+        self.client.force_authenticate(user=user)
+        response = self.client.patch(
+            "/api/accounts/student/profile/",
+            {"roll_number": "CC102", "branch": "CSE", "cgpa": 8.25, "backlogs": 0},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.roll_number, "CC102")
+        self.assertEqual(str(user.cgpa), "8.25")
+        self.assertEqual(user.backlogs, 0)
+
+    def test_resend_otp_invalidates_previous_code(self):
+        user = User.objects.create_user(
+            username="resend_student",
+            email="resend@example.edu",
+            password="StrongPass123!",
+            role="student",
+            college=self.college,
+        )
+        old_otp = EmailOTP.objects.create(
+            user=user,
+            otp_hash=make_password("123456"),
+            expires_at=timezone.now() + timedelta(minutes=5),
+        )
+        response = self.client.post(
+            "/api/accounts/resend-otp/",
+            {"email": user.email},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        old_otp.refresh_from_db()
+        self.assertTrue(old_otp.is_used)
+        self.assertEqual(EmailOTP.objects.filter(user=user, is_used=False).count(), 1)
