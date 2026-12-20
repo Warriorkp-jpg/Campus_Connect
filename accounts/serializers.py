@@ -118,7 +118,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id", "username", "email", "role", "college", "college_name",
-            "is_email_verified", "is_recruiter_approved",
+            "is_email_verified", "is_recruiter_approved", "resume",
         ]
 
 
