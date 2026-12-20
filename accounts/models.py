@@ -52,6 +52,12 @@ class User(AbstractUser):
         blank=True
     )
 
+    resume = models.FileField(
+        upload_to="student_resumes/",
+        null=True,
+        blank=True,
+    )
+
     def __str__(self):
         return f"{self.username} - {self.role}"
     
