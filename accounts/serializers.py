@@ -150,3 +150,23 @@ class CollegePublicSerializer(serializers.ModelSerializer):
     class Meta:
         model = College
         fields = ["id", "name", "email_domain"]
+
+
+class ResendOTPSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+    def validate_email(self, value):
+        user = User.objects.filter(
+            email__iexact=value.strip().lower(),
+            role__in=["student", "recruiter"],
+        ).first()
+        if not user:
+            raise serializers.ValidationError("No student or recruiter account was found for this email.")
+        if user.is_email_verified:
+            raise serializers.ValidationError("This email is already verified.")
+        self.user = user
+        return value.strip().lower()
+
+    def create(self, validated_data):
+        send_email_otp(self.user)
+        return self.user
