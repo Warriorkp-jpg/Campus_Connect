@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 from .models import PlacementDrive
 
@@ -23,6 +24,11 @@ class PlacementDriveSerializer(serializers.ModelSerializer):
     def validate_minimum_cgpa(self, value):
         if not 0 <= value <= 10:
             raise serializers.ValidationError("CGPA must be between 0 and 10.")
+        return value
+
+    def validate_deadline(self, value):
+        if value <= timezone.now():
+            raise serializers.ValidationError("The application deadline must be in the future.")
         return value
 
     def validate_maximum_backlogs(self, value):
