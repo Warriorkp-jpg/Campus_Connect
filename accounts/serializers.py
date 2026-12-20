@@ -20,22 +20,11 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         email = value.strip().lower()
         domain = email.rsplit("@", 1)[-1]
-
-        college = College.objects.filter(
-            email_domain__iexact=domain,
-            is_active=True,
-        ).first()
-
+        college = College.objects.filter(email_domain__iexact=domain, is_active=True).first()
         if not college:
-            raise serializers.ValidationError(
-                "Please use an active college email address."
-            )
-
+            raise serializers.ValidationError("Please use an active college email address.")
         if User.objects.filter(email__iexact=email).exists():
-            raise serializers.ValidationError(
-                "An account with this email already exists."
-            )
-
+            raise serializers.ValidationError("An account with this email already exists.")
         self.college = college
         return email
 
@@ -54,10 +43,7 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
 
 class RecruiterRegistrationSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
-    college = serializers.PrimaryKeyRelatedField(
-        queryset=College.objects.filter(is_active=True),
-        write_only=True,
-    )
+    college = serializers.PrimaryKeyRelatedField(queryset=College.objects.filter(is_active=True), write_only=True)
 
     class Meta:
         model = User
@@ -89,36 +75,21 @@ class VerifyOTPSerializer(serializers.Serializer):
     otp = serializers.CharField(max_length=6, min_length=6)
 
     def validate(self, data):
-        email = data["email"].strip().lower()
         user = User.objects.filter(
-            email__iexact=email,
+            email__iexact=data["email"].strip().lower(),
             role__in=["student", "recruiter"],
         ).first()
-
         if not user:
             raise serializers.ValidationError("Account not found.")
-
         if user.is_email_verified:
             raise serializers.ValidationError("Email is already verified.")
-
-        otp_record = EmailOTP.objects.filter(
-            user=user,
-            is_used=False,
-        ).order_by("-created_at").first()
-
+        otp_record = EmailOTP.objects.filter(user=user, is_used=False).order_by("-created_at").first()
         if not otp_record:
-            raise serializers.ValidationError(
-                "OTP not found. Please request a new one."
-            )
-
+            raise serializers.ValidationError("OTP not found. Please request a new one.")
         if otp_record.expires_at < timezone.now():
-            raise serializers.ValidationError(
-                "OTP has expired. Please request a new one."
-            )
-
+            raise serializers.ValidationError("OTP has expired. Please request a new one.")
         if not check_password(data["otp"], otp_record.otp_hash):
             raise serializers.ValidationError("Invalid OTP.")
-
         data["user"] = user
         data["otp_record"] = otp_record
         return data
@@ -126,30 +97,44 @@ class VerifyOTPSerializer(serializers.Serializer):
     def create(self, validated_data):
         user = validated_data["user"]
         otp_record = validated_data["otp_record"]
-
         user.is_email_verified = True
         user.save(update_fields=["is_email_verified"])
-
         otp_record.is_used = True
         otp_record.save(update_fields=["is_used"])
         return user
 
 
-class StudentProfileSerializer(serializers.ModelSerializer):
+class CurrentUserSerializer(serializers.ModelSerializer):
+    college_name = serializers.CharField(source="college.name", read_only=True, allow_null=True)
+
     class Meta:
         model = User
         fields = [
-            "username",
-            "email",
-            "role",
-            "college",
-            "roll_number",
-            "branch",
-            "cgpa",
-            "backlogs",
+            "id", "username", "email", "role", "college", "college_name",
+            "is_email_verified", "is_recruiter_approved", "roll_number",
+            "branch", "cgpa", "backlogs",
         ]
-        read_only_fields = fields
+        read_only_fields = [
+            "id", "username", "email", "role", "college", "college_name",
+            "is_email_verified", "is_recruiter_approved",
+        ]
 
+
+class StudentProfileSerializer(serializers.ModelSerializer):
+    college_name = serializers.CharField(source="college.name", read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "username", "email", "role", "college", "college_name",
+            "roll_number", "branch", "cgpa", "backlogs",
+        ]
+        read_only_fields = ["username", "email", "role", "college", "college_name"]
+
+    def validate_cgpa(self, value):
+        if value is not None and not 0 <= value <= 10:
+            raise serializers.ValidationError("CGPA must be between 0 and 10.")
+        return value
 
 
 class RecruiterReviewSerializer(serializers.ModelSerializer):
@@ -157,12 +142,11 @@ class RecruiterReviewSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = [
-            "id",
-            "username",
-            "email",
-            "college_name",
-            "is_email_verified",
-            "is_recruiter_approved",
-        ]
+        fields = ["id", "username", "email", "college_name", "is_email_verified", "is_recruiter_approved"]
         read_only_fields = fields
+
+
+class CollegePublicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = College
+        fields = ["id", "name", "email_domain"]
