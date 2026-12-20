@@ -14,6 +14,7 @@ export type User = {
   branch: string;
   cgpa: string | null;
   backlogs: number | null;
+  resume: string | null;
 };
 export type Drive = {
   id: number;
@@ -42,6 +43,7 @@ export type Application = {
   student_branch: string;
   student_cgpa: string | null;
   student_backlogs: number | null;
+  student_resume: string | null;
   status: "APPLIED" | "SHORTLISTED" | "REJECTED" | "SELECTED";
   applied_at: string;
 };
