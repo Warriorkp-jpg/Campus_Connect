@@ -198,9 +198,7 @@ function Dashboard({ user, onNavigate, setNotice }: { user: User; onNavigate: (p
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     const endpoint = user.role === "student" ? "/applications/" : user.role === "recruiter" ? "/dashboard/recruiter/" : "/dashboard/tpo/";
-    const jobs: Promise<any>[] = [api(endpoint)];
-    if (user.role !== "student") jobs.push(api("/drives/"));
-    else jobs.push(api("/drives/"), api("/applications/"));
+    const jobs: Promise<any>[] = [api(endpoint), api("/drives/")];
     if (user.role === "tpo") jobs.push(api("/accounts/recruiters/pending/"));
     Promise.all(jobs).then(results => {
       if (user.role === "student") { setApplications(results[0]); setDrives(results[1]); setStats({ applications: results[0].length, opportunities: results[1].length }); }
