@@ -91,6 +91,8 @@ class AccountFlowTests(TestCase):
             otp_hash=make_password("123456"),
             expires_at=timezone.now() + timedelta(minutes=5),
         )
+        old_otp.created_at = timezone.now() - timedelta(minutes=2)
+        old_otp.save(update_fields=["created_at"])
         response = self.client.post(
             "/api/accounts/resend-otp/",
             {"email": user.email},
