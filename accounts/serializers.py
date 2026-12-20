@@ -108,6 +108,7 @@ class VerifyOTPSerializer(serializers.Serializer):
 
 class CurrentUserSerializer(serializers.ModelSerializer):
     college_name = serializers.CharField(source="college.name", read_only=True, allow_null=True)
+    resume_uploaded = serializers.BooleanField(source="resume", read_only=True)
 
     class Meta:
         model = User
