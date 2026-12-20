@@ -35,7 +35,8 @@ class PlacementDriveListCreateView(generics.ListCreateAPIView):
         serializer.save(recruiter=user, college=user.college)
 
 
-class PlacementDriveDetailView(generics.RetrieveUpdateDestroyAPIView):
+class PlacementDriveDetailView(generics.RetrieveUpdateAPIView):
+    http_method_names = ["get", "patch", "head", "options"]
     serializer_class = PlacementDriveSerializer
     permission_classes = [CanManagePlacementDrive]
 
