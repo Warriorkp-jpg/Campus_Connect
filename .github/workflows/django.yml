@@ -2,7 +2,7 @@ name: CampusConnect checks
 
 on:
   push:
-    branches: ["main", "feature/complete-campusconnect"]
+    branches: ["main", "feature/complete-campusconnect", "feature/campusconnect-full-stack"]
   pull_request:
     branches: ["main"]
 
