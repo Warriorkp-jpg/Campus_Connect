@@ -15,6 +15,7 @@ CampusConnect is a full-stack college placement management platform connecting s
 - Secure JWT login
 - Academic profile management (roll number, branch, CGPA, backlogs)
 - Resume upload (PDF, DOC or DOCX up to 5 MB) with permission-checked downloads
+- Resume upload (PDF, DOC or DOCX up to 5 MB) with permission-checked downloads
 - Browse active placement drives from the student's college
 - Eligibility validation before applying
 - One application per student per drive
@@ -89,6 +90,7 @@ For a different backend URL, create `frontend/.env` based on `.env.example` and 
 | GET | `/api/accounts/recruiters/pending/` | TPO: verified pending recruiters |
 | POST | `/api/accounts/recruiters/<id>/approve/` | TPO: approve recruiter |
 | GET | `/api/accounts/students/` | TPO: college student directory |
+| GET | `/api/accounts/students/<id>/resume/` | Secure resume download for the student, their TPO, or an approved recruiter with an application |
 | GET | `/api/accounts/students/<id>/resume/` | Download a resume when authorized as the student, their TPO, or an approved recruiter with an application |
 | GET, POST | `/api/drives/` | List or create placement drives |
 | GET, PATCH | `/api/drives/<id>/` | View or update a drive without deleting its application history |
