@@ -1,65 +1,66 @@
-from django.shortcuts import render
-from rest_framework import generics
-from rest_framework.permissions import AllowAny
-from rest_framework.permissions import IsAuthenticated
+from django.contrib.auth import get_user_model
+from rest_framework import generics, status
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .serializers import StudentProfileSerializer
-from rest_framework import status
-# Create your views here.
+from colleges.models import College
+from .serializers import (
+    CollegePublicSerializer,
+    CurrentUserSerializer,
+    RecruiterRegistrationSerializer,
+    RecruiterReviewSerializer,
+    StudentProfileSerializer,
+    StudentRegistrationSerializer,
+    VerifyOTPSerializer,
+)
 
-from .serializers import StudentRegistrationSerializer, RecruiterRegistrationSerializer, RecruiterReviewSerializer, VerifyOTPSerializer
+User = get_user_model()
+
 
 class StudentRegistrationView(generics.CreateAPIView):
     serializer_class = StudentRegistrationSerializer
     permission_classes = [AllowAny]
 
 
+class RecruiterRegistrationView(generics.CreateAPIView):
+    serializer_class = RecruiterRegistrationSerializer
+    permission_classes = [AllowAny]
+
 
 class VerifyOTPView(generics.CreateAPIView):
-
     serializer_class = VerifyOTPSerializer
     permission_classes = [AllowAny]
 
     def create(self, request, *args, **kwargs):
-
         serializer = self.get_serializer(data=request.data)
-
         serializer.is_valid(raise_exception=True)
-
         serializer.save()
+        return Response({"message": "Email verified successfully!", "status": "verified"})
 
-        return Response(
-            {
-                "message": "Email verified successfully!",
-                "status": "verified"
-            },
-            status=status.HTTP_200_OK
-        )
+
+class CurrentUserView(generics.RetrieveAPIView):
+    serializer_class = CurrentUserSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        return self.request.user
 
 
 class StudentProfileView(generics.RetrieveUpdateAPIView):
-
     serializer_class = StudentProfileSerializer
     permission_classes = [IsAuthenticated]
 
     def get_object(self):
-
-        user = self.request.user
-
-        if user.role != 'student':
-            from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied(
-                "Only students can access this profile."
-            )
-
-        return user
+        if self.request.user.role != "student":
+            raise PermissionDenied("Only students can access this profile.")
+        return self.request.user
 
 
-
-class RecruiterRegistrationView(generics.CreateAPIView):
-    serializer_class = RecruiterRegistrationSerializer
+class CollegeListView(generics.ListAPIView):
+    serializer_class = CollegePublicSerializer
     permission_classes = [AllowAny]
+    queryset = College.objects.filter(is_active=True).order_by("name")
 
 
 class PendingRecruitersView(generics.ListAPIView):
@@ -69,42 +70,40 @@ class PendingRecruitersView(generics.ListAPIView):
     def get_queryset(self):
         user = self.request.user
         if user.role != "tpo":
-            from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Only TPO users can review recruiter requests.")
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
         return User.objects.filter(
             role="recruiter",
             college_id=user.college_id,
             is_email_verified=True,
             is_recruiter_approved=False,
-        )
+        ).select_related("college")
 
 
 class ApproveRecruiterView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
-        from django.contrib.auth import get_user_model
-        from rest_framework.exceptions import PermissionDenied, NotFound
-        User = get_user_model()
-
         if request.user.role != "tpo":
             raise PermissionDenied("Only TPO users can approve recruiters.")
-
         recruiter = User.objects.filter(
             pk=pk,
             role="recruiter",
             college_id=request.user.college_id,
             is_email_verified=True,
         ).first()
-
         if not recruiter:
             raise NotFound("Verified recruiter request not found.")
-
         recruiter.is_recruiter_approved = True
         recruiter.save(update_fields=["is_recruiter_approved"])
-        return Response(
-            {"message": "Recruiter approved successfully.", "recruiter_id": recruiter.id},
-            status=status.HTTP_200_OK,
-        )
+        return Response({"message": "Recruiter approved successfully.", "recruiter_id": recruiter.id})
+
+
+class TpoStudentListView(generics.ListAPIView):
+    serializer_class = CurrentUserSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.role != "tpo":
+            raise PermissionDenied("Only TPO users can view college students.")
+        return User.objects.filter(role="student", college_id=user.college_id).order_by("username")
