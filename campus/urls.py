@@ -20,12 +20,18 @@ from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
 )
+from rest_framework_simplejwt.views import TokenObtainPairView
+from accounts.token_serializers import CampusConnectTokenSerializer
+
+
+class CampusConnectTokenView(TokenObtainPairView):
+    serializer_class = CampusConnectTokenSerializer
 
 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/accounts/login/',TokenObtainPairView.as_view() , name='token_obtain_pair'),
+    path('api/accounts/login/',CampusConnectTokenView.as_view() , name='token_obtain_pair'),
     path('api/accounts/token/refresh/',TokenRefreshView.as_view() ,name='token_refresh'),
     
     # accounts
