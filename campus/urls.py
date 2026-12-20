@@ -20,7 +20,6 @@ from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
 )
-from rest_framework_simplejwt.views import TokenObtainPairView
 from accounts.token_serializers import CampusConnectTokenSerializer
 
 
