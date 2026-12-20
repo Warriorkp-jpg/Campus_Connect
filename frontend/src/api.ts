@@ -14,7 +14,7 @@ export type User = {
   branch: string;
   cgpa: string | null;
   backlogs: number | null;
-  resume: string | null;
+  resume_uploaded: boolean;
 };
 export type Drive = {
   id: number;
@@ -43,7 +43,8 @@ export type Application = {
   student_branch: string;
   student_cgpa: string | null;
   student_backlogs: number | null;
-  student_resume: string | null;
+  student_id: number;
+  student_has_resume: boolean;
   status: "APPLIED" | "SHORTLISTED" | "REJECTED" | "SELECTED";
   applied_at: string;
 };
@@ -103,4 +104,27 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     throw new Error(message || "Request failed.");
   }
   return payload as T;
+}
+
+
+export async function downloadFile(path: string, filename: string) {
+  const send = (token: string | null) => fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  let response = await send(getToken());
+  if (response.status === 401) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) response = await send(refreshed);
+    else clearTokens();
+  }
+  if (!response.ok) throw new Error("Could not download this file. Check your access and try again.");
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
