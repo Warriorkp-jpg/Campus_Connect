@@ -8,7 +8,7 @@ from .serializers import StudentProfileSerializer
 from rest_framework import status
 # Create your views here.
 
-from .serializers import StudentRegistrationSerializer, RecruiterRegistrationSerializer, VerifyOTPSerializer
+from .serializers import StudentRegistrationSerializer, RecruiterRegistrationSerializer, RecruiterReviewSerializer, VerifyOTPSerializer
 
 class StudentRegistrationView(generics.CreateAPIView):
     serializer_class = StudentRegistrationSerializer
@@ -63,7 +63,7 @@ class RecruiterRegistrationView(generics.CreateAPIView):
 
 
 class PendingRecruitersView(generics.ListAPIView):
-    serializer_class = StudentProfileSerializer
+    serializer_class = RecruiterReviewSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
@@ -76,6 +76,7 @@ class PendingRecruitersView(generics.ListAPIView):
         return User.objects.filter(
             role="recruiter",
             college_id=user.college_id,
+            is_email_verified=True,
             is_recruiter_approved=False,
         )
 
