@@ -59,15 +59,43 @@ export function clearTokens() {
   localStorage.removeItem("cc_refresh");
 }
 
+async function refreshAccessToken(): Promise<string | null> {
+  const refresh = localStorage.getItem("cc_refresh");
+  if (!refresh) return null;
+  try {
+    const response = await fetch(`${API_BASE}/accounts/token/refresh/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh }),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    if (!payload.access) return null;
+    localStorage.setItem("cc_access", payload.access);
+    return payload.access as string;
+  } catch {
+    return null;
+  }
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers || {});
-  if (!(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
-  const token = getToken();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const send = (token: string | null) => {
+    const headers = new Headers(options.headers || {});
+    if (!(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return fetch(`${API_BASE}${path}`, { ...options, headers });
+  };
+
+  let response = await send(getToken());
+  if (response.status === 401 && !path.includes("/accounts/token/refresh/")) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) response = await send(refreshed);
+    else clearTokens();
+  }
+
   const payload = response.status === 204 ? null : await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = typeof payload === "object"
+    const message = typeof payload === "object" && payload !== null
       ? Object.entries(payload).map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`).join(" · ")
       : "Something went wrong. Please try again.";
     throw new Error(message || "Request failed.");
