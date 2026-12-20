@@ -44,7 +44,7 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             username=validated_data["username"],
             email=validated_data["email"],
             password=validated_data["password"],
-            role="student",
+            role__in=["student", "recruiter"],
             college=self.college,
             is_email_verified=False,
         )
