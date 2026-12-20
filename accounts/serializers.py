@@ -114,22 +114,24 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "username", "email", "role", "college", "college_name",
             "is_email_verified", "is_recruiter_approved", "roll_number",
-            "branch", "cgpa", "backlogs", "resume",
+            "branch", "cgpa", "backlogs", "resume_uploaded",
         ]
         read_only_fields = [
             "id", "username", "email", "role", "college", "college_name",
-            "is_email_verified", "is_recruiter_approved", "resume",
+            "is_email_verified", "is_recruiter_approved", "resume_uploaded",
         ]
 
 
 class StudentProfileSerializer(serializers.ModelSerializer):
     college_name = serializers.CharField(source="college.name", read_only=True)
+    resume = serializers.FileField(write_only=True, required=False, allow_null=True)
+    resume_uploaded = serializers.BooleanField(source="resume", read_only=True)
 
     class Meta:
         model = User
         fields = [
             "username", "email", "role", "college", "college_name",
-            "roll_number", "branch", "cgpa", "backlogs", "resume",
+            "roll_number", "branch", "cgpa", "backlogs", "resume", "resume_uploaded",
         ]
         read_only_fields = ["username", "email", "role", "college", "college_name"]
 
